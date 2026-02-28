@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vikram SDR Command Center v2 · Excelsoft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0a0c10; --surface:#111318; --surface2:#171b22; --border:#1e2430;
+    --accent:#00e5ff; --accent2:#7c3aed; --accent3:#10b981; --warn:#f59e0b;
+    --danger:#ef4444; --text:#e2e8f0; --muted:#64748b;
+    --card-glow:0 0 0 1px var(--border),0 4px 24px rgba(0,229,255,0.04);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.02) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .container{position:relative;z-index:1;max-width:1600px;margin:0 auto;padding:16px;}
+
+  /* HEADER */
+  .header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
+  .header-left h1{font-size:17px;font-weight:800;letter-spacing:-0.5px;}
+  .header-left h1 span{color:var(--accent);}
+  .header-left p{font-size:10px;color:var(--muted);margin-top:2px;font-family:'Space Mono',monospace;}
+  .clocks{display:flex;gap:12px;align-items:center;}
+  .clock-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;text-align:center;min-width:130px;}
+  .clock-label{font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-family:'Space Mono',monospace;}
+  .clock-time{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;color:var(--accent);line-height:1.2;}
+  .clock-time.ist{color:var(--accent3);}
+  .clock-date{font-size:10px;color:var(--muted);margin-top:1px;}
+  .status-dot{width:7px;height:7px;background:var(--accent3);border-radius:50%;display:inline-block;margin-right:5px;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+
+  /* TABS */
+  .tabs{display:flex;gap:3px;margin-bottom:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px;flex-wrap:wrap;}
+  .tab{flex:1;min-width:80px;padding:8px 6px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:11px;font-weight:600;cursor:pointer;border-radius:6px;transition:all 0.2s;letter-spacing:0.2px;}
+  .tab:hover{color:var(--text);background:var(--surface2);}
+  .tab.active{background:var(--accent);color:#000;font-weight:700;}
+  .tab.new-tab{position:relative;}
+  .tab.new-tab::after{content:'NEW';position:absolute;top:-4px;right:2px;font-size:7px;background:var(--danger);color:#fff;padding:1px 4px;border-radius:3px;font-family:'Space Mono',monospace;}
+
+  /* PANELS */
+  .panel{display:none;} .panel.active{display:block;}
+
+  /* GRIDS */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media(max-width:1100px){.grid-4{grid-template-columns:repeat(2,1fr);}.grid-3{grid-template-columns:1fr 1fr;}}
+  @media(max-width:700px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+  /* CARD */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:var(--card-glow);}
+  .card-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .card-title::before{content:'';display:block;width:3px;height:11px;background:var(--accent);border-radius:2px;}
+
+  /* FORMS */
+  .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+  .field label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-family:'Space Mono',monospace;}
+  .field input,.field select,.field textarea{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 11px;font-family:'Syne',sans-serif;font-size:13px;transition:border-color 0.2s;width:100%;}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent);}
+  .field select option{background:var(--surface2);}
+
+  /* BUTTONS */
+  .btn{padding:8px 14px;border-radius:6px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-size:12px;font-weight:600;transition:all 0.2s;letter-spacing:0.3px;}
+  .btn-primary{background:var(--accent);color:#000;}
+  .btn-primary:hover{background:#00c4db;transform:translateY(-1px);}
+  .btn-secondary{background:var(--surface);border:1px solid var(--border);color:var(--text);}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+  .btn-success{background:var(--accent3);color:#000;}
+  .btn-success:hover{background:#0ea572;}
+  .btn-purple{background:var(--accent2);color:#fff;}
+  .btn-warn{background:var(--warn);color:#000;}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-sm{padding:5px 10px;font-size:11px;}
+
+  /* SCHEDULE */
+  .schedule-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:7px;transition:all 0.2s;background:var(--surface2);position:relative;overflow:hidden;}
+  .schedule-item:hover{border-color:var(--accent);transform:translateX(2px);}
+  .schedule-item.done{opacity:0.4;}
+  .schedule-item.done::after{content:'✓';position:absolute;right:12px;color:var(--accent3);font-weight:700;}
+  .time-badge{font-family:'Space Mono',monospace;font-size:9px;color:var(--accent);background:rgba(0,229,255,0.08);padding:4px 7px;border-radius:4px;white-space:nowrap;min-width:76px;text-align:center;}
+  .task-text{font-size:12px;flex:1;}
+  .task-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+  .complete-btn{padding:4px 9px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:10px;cursor:pointer;font-family:'Syne',sans-serif;transition:all 0.2s;white-space:nowrap;}
+  .complete-btn:hover{border-color:var(--accent3);color:var(--accent3);}
+
+  /* METRICS */
+  .metric-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);}
+  .metric-row:last-child{border-bottom:none;}
+  .metric-label{font-size:12px;color:var(--muted);}
+  .metric-val{font-size:17px;font-weight:700;font-family:'Space Mono',monospace;}
+  .metric-val.green{color:var(--accent3);}.metric-val.yellow{color:var(--warn);}.metric-val.red{color:var(--danger);}.metric-val.blue{color:var(--accent);}
+  .progress-bar{height:4px;background:var(--border);border-radius:2px;margin-top:5px;}
+  .progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width 0.5s;}
+
+  /* POST/DM/OBJ CARDS */
+  .post-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;}
+  .post-type{font-size:9px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;font-family:'Space Mono',monospace;margin-bottom:7px;}
+  .post-content{font-size:12px;line-height:1.7;color:var(--text);white-space:pre-wrap;}
+  .post-actions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;}
+  .dm-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;}
+  .dm-type{font-size:9px;letter-spacing:2px;color:var(--accent2);text-transform:uppercase;font-family:'Space Mono',monospace;margin-bottom:7px;}
+  .dm-text{font-size:12px;line-height:1.7;color:var(--text);white-space:pre-wrap;}
+
+  /* RFP */
+  .rfp-item{border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;background:var(--surface2);cursor:pointer;transition:all 0.2s;}
+  .rfp-item:hover{border-color:var(--accent);box-shadow:0 0 20px rgba(0,229,255,0.08);}
+  .rfp-title{font-size:13px;font-weight:700;color:var(--text);}
+  .rfp-org{font-size:10px;color:var(--muted);margin-top:3px;}
+  .rfp-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;}
+  .badge{font-size:9px;padding:3px 7px;border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;}
+  .badge-high{background:rgba(16,185,129,0.15);color:var(--accent3);border:1px solid rgba(16,185,129,0.3);}
+  .badge-med{background:rgba(245,158,11,0.15);color:var(--warn);border:1px solid rgba(245,158,11,0.3);}
+  .badge-country{background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.2);}
+  .badge-value{background:rgba(124,58,237,0.15);color:#a78bfa;border:1px solid rgba(124,58,237,0.3);}
+  .rfp-deadline{font-size:10px;color:var(--danger);font-family:'Space Mono',monospace;white-space:nowrap;}
+  .rfp-desc{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.6;}
+  .rfp-footer{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;}
+
+  /* REPORT */
+  .report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px;}
+  @media(max-width:900px){.report-grid{grid-template-columns:1fr 1fr;}}
+  .report-field{display:flex;flex-direction:column;gap:4px;}
+  .report-field label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-family:'Space Mono',monospace;}
+  .report-field input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 10px;font-family:'Space Mono',monospace;font-size:13px;transition:border-color 0.2s;}
+  .report-field input:focus{outline:none;border-color:var(--accent);}
+  .report-summary{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:14px;}
+
+  /* CHAT */
+  .chat-container{display:flex;flex-direction:column;height:480px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;}
+  .chat-messages::-webkit-scrollbar{width:3px;}
+  .chat-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .msg{max-width:82%;}
+  .msg-user{align-self:flex-end;}.msg-ai{align-self:flex-start;}
+  .msg-bubble{padding:9px 13px;border-radius:10px;font-size:12px;line-height:1.6;white-space:pre-wrap;}
+  .msg-user .msg-bubble{background:var(--accent);color:#000;border-bottom-right-radius:2px;}
+  .msg-ai .msg-bubble{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:2px;}
+  .msg-label{font-size:9px;color:var(--muted);margin-bottom:3px;font-family:'Space Mono',monospace;}
+  .msg-user .msg-label{text-align:right;}
+  .chat-input-area{padding:10px;border-top:1px solid var(--border);display:flex;gap:7px;}
+  .chat-input{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-family:'Syne',sans-serif;font-size:12px;resize:none;transition:border-color 0.2s;}
+  .chat-input:focus{outline:none;border-color:var(--accent);}
+  .api-warning{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:7px;padding:9px 13px;margin-bottom:10px;font-size:11px;color:var(--warn);}
+  .api-setup{display:flex;gap:7px;margin-bottom:10px;}
+  .api-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px 11px;font-family:'Space Mono',monospace;font-size:11px;}
+  .api-input:focus{outline:none;border-color:var(--accent);}
+  .quick-prompts{display:flex;gap:6px;flex-wrap:wrap;padding:7px 10px;border-top:1px solid var(--border);}
+  .qp{font-size:10px;padding:4px 9px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:'Syne',sans-serif;transition:all 0.2s;}
+  .qp:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* PROSPECT DB */
+  .prospect-row{display:grid;grid-template-columns:1fr 1fr 1fr 100px 80px 90px;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);align-items:center;font-size:12px;}
+  .prospect-header{background:var(--surface2);border-radius:6px;font-weight:700;font-size:10px;color:var(--muted);letter-spacing:1px;font-family:'Space Mono',monospace;}
+  .prospect-row:last-child{border-bottom:none;}
+  .stage-pill{font-size:9px;padding:3px 8px;border-radius:20px;font-family:'Space Mono',monospace;font-weight:700;text-align:center;}
+  .stage-new{background:rgba(0,229,255,0.1);color:var(--accent);}
+  .stage-contacted{background:rgba(124,58,237,0.15);color:#a78bfa;}
+  .stage-replied{background:rgba(245,158,11,0.15);color:var(--warn);}
+  .stage-meeting{background:rgba(16,185,129,0.15);color:var(--accent3);}
+  .stage-rfp{background:rgba(239,68,68,0.15);color:var(--danger);}
+  @media(max-width:900px){.prospect-row{grid-template-columns:1fr 1fr;}.prospect-header{display:none;}}
+
+  /* FOLLOW-UP BRAIN */
+  .followup-item{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;background:var(--surface2);display:flex;gap:12px;align-items:flex-start;}
+  .followup-urgency{width:4px;border-radius:2px;flex-shrink:0;align-self:stretch;}
+  .fu-red{background:var(--danger);}
+  .fu-yellow{background:var(--warn);}
+  .fu-green{background:var(--accent3);}
+  .followup-name{font-size:13px;font-weight:700;}
+  .followup-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+  .followup-action{font-size:11px;color:var(--accent);margin-top:5px;}
+
+  /* INSIGHT ENGINE */
+  .insight-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;}
+  .insight-tag{font-size:9px;letter-spacing:2px;text-transform:uppercase;font-family:'Space Mono',monospace;margin-bottom:6px;}
+  .insight-tag.red{color:var(--danger);}
+  .insight-tag.yellow{color:var(--warn);}
+  .insight-tag.green{color:var(--accent3);}
+  .insight-tag.blue{color:var(--accent);}
+  .insight-text{font-size:12px;line-height:1.7;color:var(--text);}
+
+  /* AUTOMATION ENGINE */
+  .auto-task{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;background:var(--surface2);display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .auto-task-info{flex:1;}
+  .auto-task-name{font-size:13px;font-weight:600;}
+  .auto-task-desc{font-size:11px;color:var(--muted);margin-top:2px;}
+  .auto-task-status{font-size:10px;font-family:'Space Mono',monospace;}
+  .toggle-switch{position:relative;width:36px;height:20px;flex-shrink:0;}
+  .toggle-switch input{opacity:0;width:0;height:0;}
+  .toggle-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--border);border-radius:20px;transition:0.3s;}
+  .toggle-slider:before{content:'';position:absolute;height:14px;width:14px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:0.3s;}
+  input:checked + .toggle-slider{background:var(--accent3);}
+  input:checked + .toggle-slider:before{transform:translateX(16px);}
+
+  /* MISC */
+  .divider{border:none;border-top:1px solid var(--border);margin:14px 0;}
+  .loading{color:var(--muted);font-size:12px;font-family:'Space Mono',monospace;}
+  .thinking{display:inline-block;}
+  .thinking::after{content:'...';animation:dots 1.2s infinite;}
+  @keyframes dots{0%{content:'.'}33%{content:'..'}66%{content:'...'}}
+  .toast{position:fixed;bottom:20px;right:20px;z-index:999;background:var(--accent3);color:#000;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:700;transform:translateX(200px);transition:transform 0.3s;font-family:'Syne',sans-serif;}
+  .toast.show{transform:translateX(0);}
+  ::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+  .section-title{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text);}
+  .empty-state{text-align:center;padding:30px;color:var(--muted);font-size:12px;}
+  .tag{font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(0,229,255,0.08);color:var(--accent);border:1px solid rgba(0,229,255,0.15);display:inline-block;margin:2px;}
+  .action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  textarea.field-ta{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 11px;font-family:'Syne',sans-serif;font-size:12px;width:100%;resize:vertical;min-height:80px;}
+  textarea.field-ta:focus{outline:none;border-color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1><span>VIKRAM</span> SDR COMMAND CENTER <span style="font-size:11px;color:var(--accent2);font-weight:400;">v2.0</span></h1>
+    <p><span class="status-dot"></span>Excelsoft · Europe EdTech / Publishing / L&D · OpenAI Powered</p>
+  </div>
+  <div class="clocks">
+    <div class="clock-card">
+      <div class="clock-label">🇪🇺 Europe (CET)</div>
+      <div class="clock-time" id="eu-time">--:--:--</div>
+      <div class="clock-date" id="eu-date">--</div>
+    </div>
+    <div class="clock-card">
+      <div class="clock-label">🇮🇳 India (IST)</div>
+      <div class="clock-time ist" id="ist-time">--:--:--</div>
+      <div class="clock-date" id="ist-date">--</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('schedule',this)">📅 Schedule</button>
+  <button class="tab" onclick="switchTab('pipeline',this)">📊 Pipeline</button>
+  <button class="tab" onclick="switchTab('content',this)">✍️ Content</button>
+  <button class="tab" onclick="switchTab('rfp',this)">🎯 RFP Radar</button>
+  <button class="tab" onclick="switchTab('report',this)">📋 Daily Report</button>
+  <button class="tab" onclick="switchTab('memory',this)">🧠 Memory</button>
+  <button class="tab new-tab" onclick="switchTab('prospects',this)">👥 Prospects</button>
+  <button class="tab new-tab" onclick="switchTab('followup',this)">🔁 Follow-up</button>
+  <button class="tab new-tab" onclick="switchTab('insights',this)">💡 Insights</button>
+  <button class="tab new-tab" onclick="switchTab('linkedin',this)">🔗 LinkedIn</button>
+  <button class="tab new-tab" onclick="switchTab('automation',this)">⚙️ Automation</button>
+  <button class="tab" onclick="switchTab('ai',this)">🤖 AI Chat</button>
+</div>
+
+<!-- ===== SCHEDULE ===== -->
+<div class="panel active" id="panel-schedule">
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">Today's Operating Rhythm</div>
+        <div id="schedule-list"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">Today's Progress</div>
+        <div class="metric-row"><span class="metric-label">Tasks Completed</span><span class="metric-val blue" id="tasks-done-count">0 / 0</span></div>
+        <div class="progress-bar" style="margin-top:10px;"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+        <div style="margin-top:12px;"><button class="btn btn-warn btn-sm" onclick="resetTasks()">Reset Day</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Weekly Rhythm</div>
+        <div class="dm-card"><div class="dm-type">Monday</div><div class="dm-text">Problem POV post → Drop in 2–3 LinkedIn Groups → DM PLAYBOOK requesters</div></div>
+        <div class="dm-card"><div class="dm-type">Tuesday</div><div class="dm-text">Comment on CTO/CLO posts → Build 1 framework → Add warm watchers to Apollo</div></div>
+        <div class="dm-card"><div class="dm-type">Wednesday</div><div class="dm-text">Carousel or teardown post → 1 Poll → Convert poll voters via soft DMs</div></div>
+        <div class="dm-card"><div class="dm-type">Thursday</div><div class="dm-text">Deep commenting (20–25) → 48hr DM follow-ups → Update Playbook/Checklist</div></div>
+        <div class="dm-card"><div class="dm-type">Friday</div><div class="dm-text">Offer post (PLAYBOOK/ROI) → Review metrics → Prep next week's 3 posts</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PIPELINE ===== -->
+<div class="panel" id="panel-pipeline">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Monthly Pipeline Math</div>
+      <div class="metric-row"><span class="metric-label">Posts This Month</span><span class="metric-val blue" id="pm-posts">0</span></div>
+      <div class="metric-row"><span class="metric-label">Asset Requests (target: 40–60)</span><span class="metric-val yellow" id="pm-assets">0</span></div>
+      <div class="metric-row"><span class="metric-label">Meetings Booked (target: 8–10)</span><span class="metric-val green" id="pm-meetings">0</span></div>
+      <div class="metric-row"><span class="metric-label">RFPs This Month (target: 1–2)</span><span class="metric-val" id="pm-rfps">0</span></div>
+      <hr class="divider">
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="adjustMetric('pm-posts',1)">+Post</button>
+        <button class="btn btn-secondary btn-sm" onclick="adjustMetric('pm-assets',1)">+Asset</button>
+        <button class="btn btn-secondary btn-sm" onclick="adjustMetric('pm-meetings',1)">+Meeting ✓</button>
+        <button class="btn btn-secondary btn-sm" onclick="adjustMetric('pm-rfps',1)">+RFP</button>
+        <button class="btn btn-warn btn-sm" onclick="resetMetrics()">Reset Month</button>
+      </div>
+      <hr class="divider">
+      <div id="pipeline-alert" style="font-size:11px;color:var(--muted);"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Send Volume Calculator</div>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:12px;">How many daily touches to hit your meetings target?</p>
+      <div class="field"><label>Meetings Target / Month</label><input type="number" id="calc-target" value="10" oninput="calcPipeline()"></div>
+      <div class="field"><label>Reply Rate (%)</label><input type="number" id="calc-reply" value="7" oninput="calcPipeline()"></div>
+      <div class="field"><label>Reply → Meeting Conversion (%)</label><input type="number" id="calc-conv" value="25" oninput="calcPipeline()"></div>
+      <div class="report-summary" id="calc-result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONTENT ENGINE ===== -->
+<div class="panel" id="panel-content">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">LinkedIn Post Templates — Ready to Copy</div>
+        <div id="post-templates"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">DM Flows — Copy & Paste</div>
+        <div id="dm-templates"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Objection Replies</div>
+        <div id="objection-templates"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RFP RADAR ===== -->
+<div class="panel" id="panel-rfp">
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-title">RFP Radar — Live Feed</div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:12px;">EdTech RFPs matching Excelsoft. <strong style="color:var(--accent)">Click any RFP → Download full PDF brief.</strong></p>
+    <div style="display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="refreshRFPs()">🔄 Refresh</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterRFP('all')">All</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterRFP('high')">🟢 High Priority</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterRFP('EU')">🇪🇺 EU</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterRFP('UK')">🇬🇧 UK</button>
+    </div>
+    <div id="rfp-feed"></div>
+  </div>
+</div>
+
+<!-- ===== DAILY REPORT ===== -->
+<div class="panel" id="panel-report">
+  <div class="card">
+    <div class="card-title">Daily Activity Report Generator</div>
+    <div class="report-grid" id="report-form"></div>
+    <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;">
+      <button class="btn btn-primary" onclick="downloadReport()">⬇️ Download PDF</button>
+      <button class="btn btn-secondary" onclick="downloadCSV()">📊 Download CSV</button>
+      <button class="btn btn-secondary" onclick="previewReport()">👁 Preview</button>
+      <button class="btn btn-warn" onclick="clearReport()">🗑 Clear</button>
+    </div>
+    <div id="report-preview" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ===== MEMORY ENGINE ===== -->
+<div class="panel" id="panel-memory">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">🧠 Add Memory Note</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:12px;">Save anything you want the AI to remember — prospect details, company info, objections heard, deals in progress, personal context. The AI will use this in every response.</p>
+        <div class="field"><label>Memory Title</label><input type="text" id="mem-title" placeholder="e.g. University of Amsterdam — Key contact is Pieter, CIO"></div>
+        <div class="field"><label>Category</label>
+          <select id="mem-cat">
+            <option value="prospect">Prospect Intel</option>
+            <option value="deal">Deal Context</option>
+            <option value="competitor">Competitor Info</option>
+            <option value="product">Product / Positioning</option>
+            <option value="personal">Personal Context</option>
+            <option value="objection">Objection Heard</option>
+            <option value="insight">Market Insight</option>
+          </select>
+        </div>
+        <div class="field"><label>Details</label><textarea class="field-ta" id="mem-detail" placeholder="Write as much detail as you want..."></textarea></div>
+        <button class="btn btn-primary" onclick="saveMemory()" style="margin-top:6px;">💾 Save to Memory</button>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Saved Memories (<span id="mem-count">0</span>)</div>
+        <div style="display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="filterMemory('all')">All</button>
+          <button class="btn btn-secondary btn-sm" onclick="filterMemory('prospect')">Prospects</button>
+          <button class="btn btn-secondary btn-sm" onclick="filterMemory('deal')">Deals</button>
+          <button class="btn btn-secondary btn-sm" onclick="filterMemory('competitor')">Competitors</button>
+          <button class="btn btn-secondary btn-sm" onclick="filterMemory('insight')">Insights</button>
+          <button class="btn btn-danger btn-sm" onclick="clearAllMemory()">Clear All</button>
+        </div>
+        <div id="memory-list" style="max-height:420px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROSPECT DB ===== -->
+<div class="panel" id="panel-prospects">
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-title">👥 Prospect Database</div>
+    <div class="grid-3" style="margin-bottom:14px;">
+      <div class="field"><label>Name</label><input type="text" id="p-name" placeholder="First Last"></div>
+      <div class="field"><label>Company</label><input type="text" id="p-company" placeholder="University / Publisher / Corp"></div>
+      <div class="field"><label>Role</label><input type="text" id="p-role" placeholder="CIO / CLO / Dir. Assessment"></div>
+      <div class="field"><label>Country</label>
+        <select id="p-country">
+          <option>UK</option><option>DE</option><option>NL</option><option>FR</option><option>SE</option><option>NO</option><option>DK</option><option>BE</option><option>CH</option><option>AT</option><option>Other EU</option>
+        </select>
+      </div>
+      <div class="field"><label>Stage</label>
+        <select id="p-stage">
+          <option value="new">New</option>
+          <option value="contacted">Contacted</option>
+          <option value="replied">Replied</option>
+          <option value="meeting">Meeting Set</option>
+          <option value="rfp">RFP Stage</option>
+        </select>
+      </div>
+      <div class="field"><label>LinkedIn / Email</label><input type="text" id="p-contact" placeholder="linkedin.com/in/... or email"></div>
+    </div>
+    <div class="field"><label>Notes</label><input type="text" id="p-notes" placeholder="Key context, pain points, last touch..."></div>
+    <div class="action-row">
+      <button class="btn btn-primary" onclick="addProspect()">+ Add Prospect</button>
+      <button class="btn btn-secondary" onclick="exportProspects()">⬇️ Export CSV</button>
+      <button class="btn btn-secondary" onclick="aiEnrichSelected()">🤖 AI Generate Email for Selected</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Prospect List (<span id="prospect-count">0</span> contacts)</div>
+    <div style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="btn btn-secondary btn-sm" onclick="filterProspects('all')">All</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterProspects('new')">New</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterProspects('contacted')">Contacted</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterProspects('replied')">Replied</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterProspects('meeting')">Meeting Set</button>
+      <button class="btn btn-secondary btn-sm" onclick="filterProspects('rfp')">RFP Stage</button>
+    </div>
+    <div class="prospect-row prospect-header">
+      <div>Name</div><div>Company / Role</div><div>Country · Stage</div><div>Notes</div><div>Actions</div>
+    </div>
+    <div id="prospect-list"></div>
+  </div>
+</div>
+
+<!-- ===== FOLLOW-UP BRAIN ===== -->
+<div class="panel" id="panel-followup">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">🔁 Log a Touch</div>
+        <div class="field"><label>Prospect Name</label><input type="text" id="fu-name" placeholder="Name (must match Prospect DB)"></div>
+        <div class="field"><label>Touch Type</label>
+          <select id="fu-type">
+            <option>Email Sent</option><option>LinkedIn DM</option><option>LinkedIn Comment</option><option>InMail</option><option>Call</option><option>Asset Sent</option><option>Meeting Done</option>
+          </select>
+        </div>
+        <div class="field"><label>Notes / Response</label><textarea class="field-ta" id="fu-notes" placeholder="What happened? What was their reaction?"></textarea></div>
+        <div class="field"><label>Follow-up Due (days from now)</label>
+          <select id="fu-days">
+            <option value="1">1 day</option><option value="2" selected>2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">7 days</option><option value="14">14 days</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="logTouch()" style="margin-top:6px;">📌 Log Touch + Set Follow-up</button>
+      </div>
+      <div class="card">
+        <div class="card-title">AI Follow-up Message Generator</div>
+        <div class="field"><label>Prospect Name & Context</label><textarea class="field-ta" id="fu-gen-ctx" placeholder="e.g. Sarah, L&D Head at SAP Germany. Sent PLAYBOOK 2 days ago. No reply yet."></textarea></div>
+        <button class="btn btn-primary" onclick="generateFollowUp()" style="margin-top:6px;">🤖 Generate Follow-up Message</button>
+        <div id="fu-gen-output" style="margin-top:10px;"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Due Follow-ups (<span id="fu-due-count">0</span> overdue / due today)</div>
+        <div id="followup-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DAILY INSIGHT ENGINE ===== -->
+<div class="panel" id="panel-insights">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">💡 Generate Today's Insights</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:12px;">One click = AI generates your personalised daily briefing: pipeline health, content ideas, prospect nudges, and market observations — all tailored to your ICP.</p>
+        <div class="field"><label>Focus Area (optional)</label>
+          <select id="insight-focus">
+            <option value="">All areas</option>
+            <option value="assessment">Assessment / Proctoring</option>
+            <option value="lms">LMS / Learning Platforms</option>
+            <option value="publishing">Digital Publishing</option>
+            <option value="rfp">RFP Intelligence</option>
+            <option value="pipeline">Pipeline Health</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="generateInsights()" style="margin-top:6px;">⚡ Generate Daily Briefing</button>
+        <button class="btn btn-secondary" style="margin-top:6px;margin-left:7px;" onclick="generateMarketInsight()">🌍 EU Market Pulse</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Micro-Insight Generator</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Generate a 2–3 sentence insight to anchor your next email or LinkedIn post.</p>
+        <div class="field"><label>Topic</label><input type="text" id="micro-topic" placeholder="e.g. QTI adoption in Nordic universities"></div>
+        <button class="btn btn-primary btn-sm" onclick="generateMicroInsight()">Generate Insight</button>
+        <div id="micro-output" style="margin-top:10px;"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Today's Briefing</div>
+        <div id="insight-output"><div class="empty-state">Click "Generate Daily Briefing" to see your personalised briefing for today.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LINKEDIN AUTO GENERATOR ===== -->
+<div class="panel" id="panel-linkedin">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">🔗 LinkedIn Post Generator</div>
+        <div class="field"><label>Post Type</label>
+          <select id="li-type">
+            <option value="pov">Problem POV (Monday)</option>
+            <option value="framework">Framework / Canvas (Wednesday)</option>
+            <option value="offer">Offer Post — PLAYBOOK/ROI (Friday)</option>
+            <option value="teardown">Teardown Thread</option>
+            <option value="case">Case Narrative</option>
+            <option value="poll">Poll Post</option>
+            <option value="bts">Behind-the-Scenes</option>
+            <option value="carousel">Carousel Script</option>
+          </select>
+        </div>
+        <div class="field"><label>Topic / Angle</label><input type="text" id="li-topic" placeholder="e.g. exam integrity in EU universities, QTI item banking, LMS adoption"></div>
+        <div class="field"><label>ICP Target</label>
+          <select id="li-icp">
+            <option>University (Registrar / CIO)</option>
+            <option>Publisher (VP Product)</option>
+            <option>L&D (CLO / Head of Learning)</option>
+            <option>All EdTech</option>
+          </select>
+        </div>
+        <div class="field"><label>CTA Asset</label>
+          <select id="li-cta">
+            <option>PLAYBOOK</option><option>ROI Calculator</option><option>CANVAS</option><option>CHECKLIST</option><option>15-min Fit Check</option><option>None (no CTA)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="generateLinkedInPost()" style="margin-top:6px;">🤖 Generate Post</button>
+      </div>
+      <div class="card">
+        <div class="card-title">LinkedIn Comment Generator</div>
+        <div class="field"><label>Post Summary (what are they talking about?)</label><textarea class="field-ta" id="li-comment-ctx" placeholder="e.g. A university CIO posted about challenges migrating from Moodle to Canvas..."></textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="generateLinkedInComment()">Generate Comment</button>
+        <div id="li-comment-output" style="margin-top:10px;"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">Generated Post</div>
+        <div id="li-post-output"><div class="empty-state">Fill in the form and click Generate Post.</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">This Week's Post Calendar</div>
+        <div id="li-week-calendar"></div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="generateWeekCalendar()">🤖 Generate This Week's Full Calendar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== AUTOMATION ENGINE ===== -->
+<div class="panel" id="panel-automation">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">⚙️ Automation Triggers</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:14px;">These run automatically on schedule. Toggle on/off. Click "Run Now" to trigger immediately.</p>
+        <div id="automation-list"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">📋 Automation Log</div>
+        <div id="auto-log" style="max-height:280px;overflow-y:auto;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);"></div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="clearAutoLog()">Clear Log</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Run Custom Automation</div>
+        <div class="field"><label>Describe what you want automated</label><textarea class="field-ta" id="auto-custom" placeholder="e.g. Draft follow-up emails for all prospects in 'Replied' stage who haven't been touched in 3 days..."></textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="runCustomAuto()">🤖 Run with AI</button>
+        <div id="auto-custom-output" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== AI CHAT ===== -->
+<div class="panel" id="panel-ai">
+  <div class="grid-2">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title">🤖 AI SDR Assistant — OpenAI GPT-4o</div>
+        <div class="api-warning">⚠️ Paste your <strong>OpenAI API Key</strong> below. Get it at <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--accent)">platform.openai.com/api-keys</a> — starts with <code style="color:var(--accent)">sk-</code></div>
+        <div class="api-setup">
+          <input type="password" class="api-input" id="api-key" placeholder="sk-...your OpenAI key...">
+          <button class="btn btn-primary btn-sm" onclick="saveKey()">Save</button>
+          <button class="btn btn-secondary btn-sm" onclick="testKey()">Test</button>
+        </div>
+        <div class="chat-container">
+          <div class="chat-messages" id="chat-messages">
+            <div class="msg msg-ai">
+              <div class="msg-label">AI ASSISTANT (GPT-4o)</div>
+              <div class="msg-bubble">Hello Vikram! I'm your AI SDR — trained on your full playbook, ICP profiles, Excelsoft's offerings, and all your saved memories.
+
+I can help with:
+• Hyper-personalised emails for EU prospects
+• LinkedIn posts, DM scripts, objection replies
+• Pre-call briefs for specific companies
+• RFP screening (Go / Explore / No-Go)
+• Weekly pipeline math + coaching
+• 10 target accounts to hit today
+
+Try a quick prompt below or ask anything! 🚀</div>
+            </div>
+          </div>
+          <div class="quick-prompts">
+            <button class="qp" onclick="quickPrompt(this)">Draft email for UK University CIO</button>
+            <button class="qp" onclick="quickPrompt(this)">Write Monday POV post</button>
+            <button class="qp" onclick="quickPrompt(this)">Call brief for a Publisher</button>
+            <button class="qp" onclick="quickPrompt(this)">10 target accounts for today</button>
+            <button class="qp" onclick="quickPrompt(this)">Screen RFP: LMS Nordic €80k</button>
+          </div>
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chat-input" rows="2" placeholder="Type your command... (Shift+Enter for new line, Enter to send)" onkeydown="handleKey(event)"></textarea>
+            <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Quick Actions</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-primary" style="text-align:left;padding:12px;" onclick="aiAction('Generate my 10 target accounts to hit today from EU EdTech / Publishing / L&D. Include company, likely persona, buying signal, email angle, LinkedIn comment angle.')">🎯 Today's 10 Accounts to Hit</button>
+          <button class="btn btn-secondary" style="text-align:left;padding:12px;" onclick="aiAction('Write 3 LinkedIn posts for this week: Monday Problem POV on assessment integrity, Wednesday Framework on Assessment Ops Canvas, Friday Offer post for the Playbook. Make them punchy.')">✍️ Generate This Week's 3 Posts</button>
+          <button class="btn btn-secondary" style="text-align:left;padding:12px;" onclick="aiAction('Generate a 7-step email + LinkedIn cadence for a cold prospect who is CLO at a European corporate. Low pressure, GDPR-safe, insight-first. Include timing between each step.')">📧 7-Step Follow-Up Cadence</button>
+          <button class="btn btn-secondary" style="text-align:left;padding:12px;" onclick="aiAction('Give me 5 insightful LinkedIn comments I can post today on posts about LMS adoption, digital learning, and assessment in European higher education. Sound like a knowledgeable insider.')">💬 5 LinkedIn Comments for Today</button>
+          <button class="btn btn-secondary" style="text-align:left;padding:12px;" onclick="aiAction('Generate 12 ToS-safe Google/LinkedIn search queries to find EU EdTech decision-makers. Format as site:linkedin.com queries for each persona: L&D, University, Publisher.')">🔍 Apollo / LinkedIn Search Queries</button>
+          <button class="btn btn-secondary" style="text-align:left;padding:12px;" onclick="aiAction('Write my weekly manager summary email. Include: what I did, meetings booked, RFPs progressed, top 3 risks, plan for next week. Keep it sharp, data-driven, under 200 words.')">📊 Weekly Manager Summary</button>
+          <button class="btn btn-secondary" style="text-align:left;padding:12px;" onclick="aiAction('Pre-call brief: Director of Exams at a mid-size UK university. Give me: org profile, likely LMS/assessment stack, 3 pain hypotheses, 6 discovery questions, competitor they likely use, recommended demo flow.')">📞 Pre-Call Brief</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+<div class="toast" id="toast">✓ Done!</div>
+
+<script>
+// ============================================================
+// CLOCKS
+// ============================================================
+function updateClocks(){
+  const now=new Date();
+  const eOpts={timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false};
+  const iOpts={timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false};
+  const dOpts={timeZone:'Europe/Berlin',weekday:'short',year:'numeric',month:'short',day:'numeric'};
+  const diOpts={timeZone:'Asia/Kolkata',weekday:'short',year:'numeric',month:'short',day:'numeric'};
+  document.getElementById('eu-time').textContent=now.toLocaleTimeString('en-GB',eOpts);
+  document.getElementById('ist-time').textContent=now.toLocaleTimeString('en-GB',iOpts);
+  document.getElementById('eu-date').textContent=now.toLocaleDateString('en-GB',dOpts);
+  document.getElementById('ist-date').textContent=now.toLocaleDateString('en-GB',diOpts);
+}
+setInterval(updateClocks,1000); updateClocks();
+
+// ============================================================
+// TABS
+// ============================================================
+function switchTab(name,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+// ============================================================
+// OPENAI API
+// ============================================================
+let openaiKey = localStorage.getItem('openai_key')||'';
+if(openaiKey) document.getElementById('api-key').value='••••••••••••••••••••';
+
+function saveKey(){
+  const k=document.getElementById('api-key').value.trim();
+  if(!k||k.startsWith('•')){showToast('Key already saved!');return;}
+  if(!k.startsWith('sk-')){showToast('⚠️ Key should start with sk-');return;}
+  localStorage.setItem('openai_key',k); openaiKey=k;
+  document.getElementById('api-key').value='••••••••••••••••••••';
+  showToast('✅ API Key saved!');
+}
+
+async function testKey(){
+  if(!openaiKey){showToast('Paste your key first');return;}
+  showToast('Testing key...');
+  try{
+    const r=await callOpenAI('Say "Key works!" in exactly 3 words.',80);
+    showToast('✅ '+r);
+  }catch(e){showToast('❌ Key failed: '+e.message);}
+}
+
+function getMemoryContext(){
+  const mems=JSON.parse(localStorage.getItem('memories')||'[]');
+  if(!mems.length) return '';
+  return '\n\nVIKRAM\'S SAVED MEMORIES (use this context in your responses):\n'+
+    mems.map(m=>`[${m.cat.toUpperCase()}] ${m.title}: ${m.detail}`).join('\n');
+}
+
+const SYSTEM_PROMPT=`You are Vikram Singh's AI SDR assistant for Excelsoft — an EdTech platform company.
+
+VIKRAM'S ROLE: Inside Sales Executive targeting Europe — Universities, Publishers, L&D companies. Goal: 8-10 meetings/month, 1-2 RFPs/month. Works 2-3 hours/day.
+
+EXCELSOFT PRODUCTS: LMS, Digital Assessment Platform, Online Proctoring, Item Banking & Authoring Tool, QTI-based content, SCORM/xAPI, Analytics, Publishing Platform.
+
+ICP:
+- Universities: Provost, Registrar, Dir. Exams, CIO, Head of Digital Learning
+- Publishers: VP Product, Head of Digital Platforms, Assessment Lead
+- L&D: CLO, Head of Learning, HR Tech PM, Learning Ops Lead
+
+TONE: Low-pressure, insight-first, GDPR-safe, Europe-friendly. Never pitch hard. Always value first. Permission-based asks.
+
+VIKRAM'S KEY ASSETS: "2026 Assessment Modernization Playbook", ROI Calculator, Assessment Ops Canvas, 15-min Fit Check.
+
+COMPETITORS: Inspera, Questionmark, TAO, Moodle partners, Blackboard/Anthology, Canvas, Open edX.
+
+EMAIL STYLE: Under 60 words. Insight-first. Micro-ask = permission to share "2 examples." No pitch, no meeting ask in first touch.
+
+Always be specific, actionable, and tailored to EdTech/Publishing/L&D in Europe.`;
+
+async function callOpenAI(userMsg, maxTokens=1500){
+  if(!openaiKey) throw new Error('No API key');
+  const memCtx=getMemoryContext();
+  const sysPrompt=SYSTEM_PROMPT+(memCtx||'');
+  const res=await fetch('https://api.openai.com/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+openaiKey},
+    body:JSON.stringify({
+      model:'gpt-4o',
+      messages:[{role:'system',content:sysPrompt},{role:'user',content:userMsg}],
+      max_tokens:maxTokens,temperature:0.7
+    })
+  });
+  if(!res.ok){const e=await res.json();throw new Error(e.error?.message||'API error');}
+  const d=await res.json();
+  return d.choices[0].message.content;
+}
+
+// ============================================================
+// SCHEDULE
+// ============================================================
+const scheduleItems=[
+  {time:'9:00–9:20',task:'Comment Block #1',sub:'Comment on 10–12 posts from University leaders, Publishers, L&D heads. Add value, smart questions, insights.'},
+  {time:'9:20–9:40',task:'Publish / Prepare Post',sub:'Mon/Wed/Fri: Post live. Tue/Thu: Reply to comments + refine next drafts.'},
+  {time:'9:40–10:00',task:'DM Hand-off Window',sub:'Send PLAYBOOK/ROI/CANVAS assets. Follow up on "Interested" replies. CTA → 15-min Fit Check.'},
+  {time:'10:00–10:20',task:'Prospect Intelligence',sub:'Check profile views → soft DM. Post engagers → warm outreach. Add 5–10 to Apollo Warm Inbound.'},
+  {time:'10:20–10:40',task:'Comment Block #2',sub:'5–8 more value comments. Engage with all commenters on your post. Focus on ICP persona posts.'},
+  {time:'10:40–11:00',task:'Content Vault Building',sub:'Mon: Playbook | Tue: Carousel | Wed: Teardown | Thu: Checklist | Fri: Write next week\'s 3 posts.'},
+];
+let taskStates=JSON.parse(localStorage.getItem('taskStates')||'{}');
+function renderSchedule(){
+  const list=document.getElementById('schedule-list');
+  list.innerHTML='';
+  scheduleItems.forEach((item,i)=>{
+    const done=taskStates[i]||false;
+    list.innerHTML+=`<div class="schedule-item ${done?'done':''}" id="task-${i}">
+      <div class="time-badge">${item.time}</div>
+      <div style="flex:1;"><div class="task-text">${item.task}</div><div class="task-sub">${item.sub}</div></div>
+      <button class="complete-btn" onclick="toggleTask(${i})">${done?'Undo':'Done'}</button>
+    </div>`;
+  });
+  updateProgress();
+}
+function toggleTask(i){taskStates[i]=!taskStates[i];localStorage.setItem('taskStates',JSON.stringify(taskStates));renderSchedule();}
+function resetTasks(){taskStates={};localStorage.setItem('taskStates','{}');renderSchedule();}
+function updateProgress(){
+  const done=Object.values(taskStates).filter(Boolean).length;
+  const total=scheduleItems.length;
+  document.getElementById('tasks-done-count').textContent=`${done} / ${total}`;
+  document.getElementById('progress-fill').style.width=`${(done/total)*100}%`;
+}
+renderSchedule();
+
+// ============================================================
+// PIPELINE
+// ============================================================
+let metrics=JSON.parse(localStorage.getItem('metrics')||'{"pm-posts":0,"pm-assets":0,"pm-meetings":0,"pm-rfps":0}');
+function adjustMetric(id,val){
+  metrics[id]=(metrics[id]||0)+val;
+  if(metrics[id]<0)metrics[id]=0;
+  document.getElementById(id).textContent=metrics[id];
+  localStorage.setItem('metrics',JSON.stringify(metrics));
+  updatePipelineAlert();
+}
+function resetMetrics(){
+  metrics={'pm-posts':0,'pm-assets':0,'pm-meetings':0,'pm-rfps':0};
+  localStorage.setItem('metrics',JSON.stringify(metrics));
+  Object.keys(metrics).forEach(k=>document.getElementById(k).textContent=0);
+  updatePipelineAlert();
+}
+function loadMetrics(){Object.keys(metrics).forEach(k=>{const el=document.getElementById(k);if(el)el.textContent=metrics[k];});updatePipelineAlert();}
+function updatePipelineAlert(){
+  const el=document.getElementById('pipeline-alert');
+  const m=metrics['pm-meetings']||0;
+  if(m>=8)el.innerHTML=`<span style="color:var(--accent3)">✅ On track! ${m} meetings booked this month.</span>`;
+  else if(m>=5)el.innerHTML=`<span style="color:var(--warn)">⚠️ ${m}/10 meetings. Accelerate DM conversions.</span>`;
+  else el.innerHTML=`<span style="color:var(--danger)">🔴 Only ${m}/10 meetings. Double down on asset drops + commenting.</span>`;
+}
+loadMetrics();
+function calcPipeline(){
+  const target=parseInt(document.getElementById('calc-target').value)||10;
+  const reply=parseFloat(document.getElementById('calc-reply').value)||7;
+  const conv=parseFloat(document.getElementById('calc-conv').value)||25;
+  const meetPer100=(reply/100)*(conv/100)*100;
+  const totalSends=Math.ceil(target/(meetPer100/100));
+  const daily=Math.ceil(totalSends/22);
+  document.getElementById('calc-result').innerHTML=`
+    <div class="metric-row"><span class="metric-label">Meetings per 100 sends</span><span class="metric-val blue">${meetPer100.toFixed(1)}</span></div>
+    <div class="metric-row"><span class="metric-label">Total sends / month</span><span class="metric-val yellow">${totalSends}</span></div>
+    <div class="metric-row"><span class="metric-label">Sends per day (22 days)</span><span class="metric-val green">${daily}</span></div>
+    <div style="margin-top:8px;font-size:10px;color:var(--muted);">Improve reply rate → fewer sends needed. Tighter persona fit = higher reply rate.</div>`;
+}
+calcPipeline();
+
+// ============================================================
+// CONTENT TEMPLATES
+// ============================================================
+const posts=[
+  {type:'PROBLEM POV — MONDAY',content:`Universities don't have a proctoring problem.\nThey have a design problem.\n\nMost RFPs ask for 40 features.\nAlmost none define acceptable risk, data residency, or student experience.\n\nHere's the 20-minute checklist I use before any tool talk.\n\nWant it? Comment "CHECKLIST" (I'll DM it — no form.)`},
+  {type:'FRAMEWORK — WEDNESDAY',content:`Assessment Ops Canvas (v2)\n\n1) Policy → 2) Blueprint → 3) Item bank (QTI) → 4) Delivery → 5) Analytics → 6) Audit\n\nIf steps 2 & 3 aren't tight, AI-cheating controls won't matter.\n\nI turned this into a 1-pager you can print.\nDM "CANVAS" and I'll send it.`},
+  {type:'OFFER POST — FRIDAY',content:`I'm sharing my 2026 Assessment Modernization Playbook (EU-ready, 10 pages, practical).\n\nIncludes:\n→ Integrity controls\n→ Migration steps\n→ Budgeting model\n\nComment "PLAYBOOK" or book a 15-min fit check:\n[your-booking-link]`},
+  {type:'RFP INSIGHT — THOUGHT LEADERSHIP',content:`RFPs fail when they treat proctoring as a feature checklist.\n\nIf the risk policy isn't clear, you'll overpay — and still have incidents.\n\nI use a 1-page policy template before any tool talk.\nComment POLICY and I'll DM it.`},
+  {type:'CASE NARRATIVE — L&D ROLLOUT',content:`We cut item authoring cycle time 38% by changing 2 upstream rules.\n\nNo new tools. No new headcount.\n\nJust 2 process decisions that most teams overlook.\n\nHappy to share the checklist — comment "CHECKLIST" below.`},
+];
+const dms=[
+  {type:'DM FLOW 1 — COMMENT → ASSET → BOOK',text:`Hi [Name],\n\nThanks for asking for the PLAYBOOK. Here's the link (no form):\n[your-asset-link]\n\nIf helpful, I can do a 15-min Fit Check for your context — open slots here:\n[your-booking-link]\n\n— Vikram`},
+  {type:'DM FLOW 2 — NEW CONNECTION',text:`Hi [Name],\n\nThanks for connecting. I work with EU universities, publishers, and L&D teams on assessment & learning ops.\n\nIf you're exploring anything in 2026, happy to send my Assessment Ops Canvas or do a 15-min Fit Check.\n\nPreference?\n— Vikram`},
+  {type:'DM FOLLOW-UP (48hrs)',text:`Hi [Name],\n\nDid the playbook spark any questions?\n\nQuick sanity check on your 2026 priorities — worth a 15-min?\n[booking-link]\n— Vikram`},
+  {type:'POLL VOTER NUDGE',text:`Hi [Name],\n\nNoticed you voted 'Accessibility'. I have a 1-page checklist for WCAG in assessment delivery — want it?\n\n— Vikram`},
+];
+const objections=[
+  {type:'"We\'re exploring next quarter."',text:`"Makes sense. Want a short migration checklist so next quarter is smoother? If yes, I'll DM."`},
+  {type:'"Budget is tight."',text:`"Totally fair. The ROI calculator often helps teams re-allocate from proctoring to design. Want it?"`},
+  {type:'"We already have an LMS."',text:`"Great — most teams do. My value is in integration & adoption. If you share your stack, I can flag 1–2 quick wins in 15 minutes."`},
+  {type:'"Send me an email."',text:`"Of course — what's the best address? Also, is this something you're actively evaluating or more for future reference? Helps me tailor what I send."`},
+];
+function renderContent(){
+  const pt=document.getElementById('post-templates');
+  posts.forEach(p=>{pt.innerHTML+=`<div class="post-card"><div class="post-type">${p.type}</div><div class="post-content">${p.content}</div><div class="post-actions"><button class="btn btn-primary btn-sm" onclick="copyText(\`${p.content.replace(/`/g,'\\`')}\`)">📋 Copy</button></div></div>`;});
+  const dm=document.getElementById('dm-templates');
+  dms.forEach(d=>{dm.innerHTML+=`<div class="dm-card"><div class="dm-type">${d.type}</div><div class="dm-text">${d.text}</div><button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="copyText(\`${d.text.replace(/`/g,'\\`')}\`)">📋 Copy</button></div>`;});
+  const ob=document.getElementById('objection-templates');
+  objections.forEach(o=>{ob.innerHTML+=`<div class="dm-card"><div class="dm-type">${o.type}</div><div class="dm-text">${o.text}</div><button class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="copyText(\`${o.text.replace(/`/g,'\\`')}\`)">📋 Copy</button></div>`;});
+}
+renderContent();
+
+// ============================================================
+// RFP RADAR
+// ============================================================
+const sampleRFPs=[
+  {id:'RFP-2026-001',title:'Digital Assessment Platform for Higher Education',org:'University of Amsterdam',country:'NL',priority:'HIGH',value:'€180,000',deadline:'2026-04-15',keywords:['assessment platform','digital assessment','LMS'],desc:'Comprehensive digital assessment platform supporting item banking, proctoring, QTI compliance, and analytics for 30,000+ students across all faculties.',fit:'LMS, Assessment Platform, Proctoring, QTI, Analytics — strong Excelsoft match.',steps:['Access tender portal at tenderned.nl','Register and download RFP documents','Prepare technical + commercial proposal','Submit electronically by April 15, 2026']},
+  {id:'RFP-2026-002',title:'Learning Management System for Corporate L&D',org:'Siemens AG — Learning Division',country:'DE',priority:'HIGH',value:'€320,000',deadline:'2026-03-28',keywords:['LMS','learning management','e-learning'],desc:'Enterprise LMS for 50,000 learners across DACH region. SSO integration (SAML), SCORM/xAPI, multilingual support, robust reporting dashboard.',fit:'LMS, e-learning, SCORM/xAPI integration — Excelsoft core capability.',steps:['Register on Siemens supplier portal','Download full RFP package','Submit capability statement by March 1','Final bid deadline March 28, 2026']},
+  {id:'RFP-2026-003',title:'Online Proctoring & Exam Integrity Solution',org:'Open University UK',country:'UK',priority:'HIGH',value:'£95,000',deadline:'2026-05-10',keywords:['proctoring','exam integrity','assessment'],desc:'Remote proctoring for 200,000 annual exam sessions. AI-based monitoring, GDPR compliance, accessibility (WCAG 2.1 AA), live support, LMS integration (Canvas).',fit:'Proctoring, Exam Integrity, LMS integration — direct match.',steps:['Access UK tender via Contracts Finder','Download specification documents','Q&A period open until April 1','Final submission May 10, 2026']},
+  {id:'RFP-2026-004',title:'Digital Publishing Platform for Educational Content',org:'Springer Nature (Education Division)',country:'UK',priority:'MED',value:'£210,000',deadline:'2026-04-30',keywords:['publishing platform','content development','digital learning'],desc:'XML/EPUB workflow, rights management, QTI-based assessment content, analytics, API-first architecture.',fit:'Publishing Platform, Content Development, QTI Assessment — Excelsoft publishing suite match.',steps:['Contact procurement@springernature.com','Request RFP documents','Submit EOI by March 15','Full bid due April 30, 2026']},
+  {id:'RFP-2026-005',title:'Item Banking & Authoring Tool for Vocational Education',org:'BIBB — Federal Institute for Vocational Education',country:'DE',priority:'MED',value:'€75,000',deadline:'2026-04-20',keywords:['authoring tool','item banking','assessment platform'],desc:'Item banking and authoring tool for national vocational qualification assessments. Psychometric analysis, blueprinting, secure delivery workflows.',fit:'Authoring Tool, Item Banking, Psychometrics — strong Excelsoft assessment capability match.',steps:['Access BIBB procurement portal','Download technical specifications','Clarification questions by March 20','Final bid deadline April 20, 2026']},
+  {id:'RFP-2026-006',title:'E-Learning Platform Modernization — Nordic Universities',org:'Nordic Council of Universities Consortium',country:'SE/NO/DK',priority:'HIGH',value:'€450,000',deadline:'2026-06-01',keywords:['learning platform','LMS','e-learning','digital assessment'],desc:'Unified e-learning and assessment platform for 8 Nordic universities. Full LMS + assessment integration, multilingual UI, GDPR-compliant EU data hosting.',fit:'LMS, Digital Assessment, GDPR-compliant EU hosting — excellent strategic fit.',steps:['Register on Nordic public tender portal','Submit pre-qualification questionnaire by April 1','Technical dialogue sessions in May','Final bid June 1, 2026']},
+];
+let currentRFPs=[...sampleRFPs];
+function renderRFPs(data){
+  const feed=document.getElementById('rfp-feed');
+  feed.innerHTML='';
+  if(!data.length){feed.innerHTML='<div class="loading">No RFPs match current filter.</div>';return;}
+  data.forEach(rfp=>{
+    const pClass=rfp.priority==='HIGH'?'badge-high':'badge-med';
+    feed.innerHTML+=`<div class="rfp-item" onclick="downloadRFPPDF('${rfp.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+        <div><div class="rfp-title">${rfp.title}</div><div class="rfp-org">📌 ${rfp.org}</div></div>
+        <div style="text-align:right;"><div class="rfp-deadline">Deadline: ${rfp.deadline}</div>
+        <div class="rfp-badges" style="justify-content:flex-end;margin-top:5px;"><span class="badge ${pClass}">${rfp.priority}</span><span class="badge badge-country">${rfp.country}</span><span class="badge badge-value">${rfp.value}</span></div></div>
+      </div>
+      <div class="rfp-desc">${rfp.desc}</div>
+      <div class="rfp-footer">
+        <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();downloadRFPPDF('${rfp.id}')">⬇️ Download PDF</button>
+        <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();aiScreenRFP('${rfp.id}')">🤖 AI Screen</button>
+      </div>
+    </div>`;
+  });
+}
+function refreshRFPs(){renderRFPs(currentRFPs);showToast('Feed refreshed!');}
+function filterRFP(f){
+  if(f==='all')renderRFPs(sampleRFPs);
+  else if(f==='high')renderRFPs(sampleRFPs.filter(r=>r.priority==='HIGH'));
+  else renderRFPs(sampleRFPs.filter(r=>r.country.includes(f)));
+}
+function aiScreenRFP(id){
+  const rfp=sampleRFPs.find(r=>r.id===id);
+  switchTab('ai',document.querySelectorAll('.tab')[11]);
+  setTimeout(()=>{
+    document.getElementById('chat-input').value=`Screen this RFP for Excelsoft fit:\nTitle: ${rfp.title}\nOrg: ${rfp.org}\nCountry: ${rfp.country}\nValue: ${rfp.value}\nDeadline: ${rfp.deadline}\nDesc: ${rfp.desc}\nProvide: Fit (High/Med/Low), Timeline risk, Key selling points to highlight, Go/Explore/No-Go recommendation.`;
+    sendMessage();
+  },100);
+}
+function downloadRFPPDF(id){
+  const rfp=sampleRFPs.find(r=>r.id===id);if(!rfp)return;
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();let y=20;
+  const addLine=(text,size=11,bold=false,color=[30,30,30])=>{
+    doc.setFontSize(size);doc.setFont('helvetica',bold?'bold':'normal');doc.setTextColor(...color);
+    const lines=doc.splitTextToSize(text,170);
+    lines.forEach(l=>{if(y>270){doc.addPage();y=20;}doc.text(l,20,y);y+=size*0.6;});y+=3;
+  };
+  doc.setFillColor(0,229,255);doc.rect(0,0,210,14,'F');
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(0,0,0);
+  doc.text('EXCELSOFT RFP BRIEF — CONFIDENTIAL',20,9);doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')}`,150,9);
+  y=24;addLine(rfp.title,16,true,[0,30,60]);addLine(`${rfp.id} · ${rfp.org} · ${rfp.country}`,10,false,[100,100,100]);y+=4;
+  doc.setFillColor(240,250,255);doc.rect(18,y-4,174,30,'F');
+  addLine('QUICK FACTS',9,true,[0,100,150]);addLine(`Deadline: ${rfp.deadline}   |   Value: ${rfp.value}   |   Priority: ${rfp.priority}`,11);addLine(`Keywords: ${rfp.keywords.join(', ')}`,10,false,[80,80,80]);y+=4;
+  addLine('SCOPE OF WORK',12,true,[0,30,60]);doc.line(20,y-2,190,y-2);addLine(rfp.desc,11);y+=4;
+  addLine('WHY THIS FITS EXCELSOFT',12,true,[0,100,60]);doc.line(20,y-2,190,y-2);addLine(rfp.fit,11);y+=4;
+  addLine('HOW TO APPLY',12,true,[0,30,60]);doc.line(20,y-2,190,y-2);rfp.steps.forEach((s,i)=>addLine(`${i+1}. ${s}`,11));y+=4;
+  addLine('RECOMMENDED NEXT STEPS',12,true,[150,30,0]);doc.line(20,y-2,190,y-2);
+  ['Identify internal bid owner','Prepare capability statement aligned to keywords above','Register on buyer portal and confirm submission format','Work backwards from deadline — allow 3 weeks internal review','Book 15-min with Vikram to confirm Go/No-Go'].forEach(s=>addLine('• '+s,11));
+  doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text(`Excelsoft RFP Radar · ${rfp.id} · Vikram SDR Command Center`,20,287);
+  doc.save(`RFP_${rfp.id}_${rfp.country}.pdf`);showToast('PDF Downloaded!');
+}
+renderRFPs(sampleRFPs);
+
+// ============================================================
+// DAILY REPORT
+// ============================================================
+const reportFields=[
+  {id:'rep-date',label:'Date',type:'date'},
+  {id:'rep-emails',label:'Total Mails Sent',type:'number'},
+  {id:'rep-ctr',label:'Total CTR (Replies)',type:'number'},
+  {id:'rep-responses',label:'Total Responses',type:'number'},
+  {id:'rep-li-dms',label:'LinkedIn DMs',type:'number'},
+  {id:'rep-li-inmails',label:'LinkedIn InMails',type:'number'},
+  {id:'rep-li-connects',label:'LinkedIn Connection Requests',type:'number'},
+  {id:'rep-not-interested',label:'Not Interested',type:'number'},
+  {id:'rep-followups',label:'Follow Ups',type:'number'},
+  {id:'rep-open',label:'Open Responses',type:'number'},
+  {id:'rep-pipeline',label:'Pipeline',type:'number'},
+  {id:'rep-meetings',label:'Meetings Confirmed',type:'number'},
+];
+function renderReportForm(){
+  const f=document.getElementById('report-form');f.innerHTML='';
+  reportFields.forEach(field=>{
+    const val=field.id==='rep-date'?new Date().toISOString().split('T')[0]:'';
+    f.innerHTML+=`<div class="report-field"><label>${field.label}</label><input type="${field.type}" id="${field.id}" value="${val}" placeholder="0"></div>`;
+  });
+}
+renderReportForm();
+function getReportData(){return reportFields.reduce((acc,f)=>{acc[f.label]=document.getElementById(f.id).value||'0';return acc;},{});}
+function downloadReport(){
+  const data=getReportData();
+  const{jsPDF}=window.jspdf;const doc=new jsPDF('landscape');let y=20;
+  doc.setFillColor(0,30,60);doc.rect(0,0,297,14,'F');
+  doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+  doc.text('VIKRAM SINGH — DAILY SDR ACTIVITY REPORT | EXCELSOFT',15,9);
+  y=24;doc.setFontSize(15);doc.setFont('helvetica','bold');doc.setTextColor(0,30,60);
+  doc.text(`Daily Report: ${data['Date']}`,15,y);y+=14;
+  const cols=reportFields.filter(f=>f.id!=='rep-date').map(f=>f.label);
+  const vals=cols.map(l=>data[l]);
+  const colW=270/cols.length;
+  doc.setFontSize(6.5);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+  doc.setFillColor(0,100,180);doc.rect(14,y-4,270,10,'F');
+  cols.forEach((c,i)=>doc.text(c,15+i*colW,y+2,{maxWidth:colW-2}));y+=14;
+  doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);doc.setFontSize(11);
+  vals.forEach((v,i)=>{doc.text(String(v),15+i*colW+(colW/2)-4,y);});y+=14;
+  doc.line(14,y,284,y);y+=10;
+  const total=vals.slice(1).reduce((a,b)=>a+(parseInt(b)||0),0);
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(0,100,60);
+  doc.text(`Total Activities: ${total}`,15,y);y+=8;
+  doc.setTextColor(0,30,100);doc.text(`Meetings Confirmed: ${data['Meetings Confirmed']}   |   Pipeline: ${data['Pipeline']}   |   Date: ${data['Date']}`,15,y);
+  doc.setFontSize(8);doc.setTextColor(150,150,150);doc.text('Excelsoft Inside Sales · Europe · Vikram SDR Command Center',15,200);
+  doc.save(`Daily_SDR_Report_${data['Date']}.pdf`);showToast('Report Downloaded!');
+}
+function downloadCSV(){
+  const data=getReportData();
+  const csv=Object.keys(data).join(',')+'\n'+Object.values(data).join(',');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`SDR_Report_${data['Date']}.csv`;a.click();
+  showToast('CSV Downloaded!');
+}
+function previewReport(){
+  const data=getReportData();
+  const p=document.getElementById('report-preview');p.style.display='block';
+  p.innerHTML=`<div class="card-title" style="margin-bottom:10px;">Preview — ${data['Date']}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;">
+      ${Object.entries(data).filter(([k])=>k!=='Date').map(([k,v])=>`
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:9px;">
+          <div style="font-size:9px;color:var(--muted);">${k}</div>
+          <div style="font-size:20px;font-weight:700;font-family:'Space Mono',monospace;color:var(--accent);">${v||0}</div>
+        </div>`).join('')}
+    </div>`;
+}
+function clearReport(){renderReportForm();document.getElementById('report-preview').style.display='none';}
+
+// ============================================================
+// MEMORY ENGINE
+// ============================================================
+let memories=JSON.parse(localStorage.getItem('memories')||'[]');
+function saveMemory(){
+  const title=document.getElementById('mem-title').value.trim();
+  const cat=document.getElementById('mem-cat').value;
+  const detail=document.getElementById('mem-detail').value.trim();
+  if(!title||!detail){showToast('Fill title and details');return;}
+  const mem={id:Date.now(),title,cat,detail,date:new Date().toLocaleDateString('en-GB')};
+  memories.unshift(mem);
+  localStorage.setItem('memories',JSON.stringify(memories));
+  document.getElementById('mem-title').value='';
+  document.getElementById('mem-detail').value='';
+  renderMemories(memories);showToast('✅ Saved to Memory!');
+}
+function deleteMemory(id){
+  memories=memories.filter(m=>m.id!==id);
+  localStorage.setItem('memories',JSON.stringify(memories));
+  renderMemories(memories);showToast('Deleted');
+}
+function clearAllMemory(){if(confirm('Clear ALL memories? This affects AI context too.')){memories=[];localStorage.setItem('memories','[]');renderMemories([]);showToast('All memories cleared');}}
+function filterMemory(cat){
+  const filtered=cat==='all'?memories:memories.filter(m=>m.cat===cat);
+  renderMemories(filtered);
+}
+const catColors={prospect:'blue',deal:'green',competitor:'red',product:'yellow',personal:'',objection:'',insight:'blue'};
+const catLabels={prospect:'PROSPECT',deal:'DEAL',competitor:'COMPETITOR',product:'PRODUCT',personal:'PERSONAL',objection:'OBJECTION',insight:'INSIGHT'};
+function renderMemories(mems){
+  document.getElementById('mem-count').textContent=memories.length;
+  const list=document.getElementById('memory-list');
+  if(!mems.length){list.innerHTML='<div class="empty-state">No memories saved yet. Add context above to make the AI smarter.</div>';return;}
+  list.innerHTML=mems.map(m=>`
+    <div class="insight-card" style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <span class="tag">${catLabels[m.cat]||m.cat}</span>
+          <div style="font-size:13px;font-weight:700;margin-top:6px;">${m.title}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">${m.date}</div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteMemory(${m.id})">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--text);margin-top:8px;line-height:1.6;">${m.detail}</div>
+    </div>`).join('');
+}
+renderMemories(memories);
+
+// ============================================================
+// PROSPECT DB
+// ============================================================
+let prospects=JSON.parse(localStorage.getItem('prospects')||'[]');
+function addProspect(){
+  const name=document.getElementById('p-name').value.trim();
+  const company=document.getElementById('p-company').value.trim();
+  if(!name||!company){showToast('Name and company required');return;}
+  const p={
+    id:Date.now(),name,company,
+    role:document.getElementById('p-role').value,
+    country:document.getElementById('p-country').value,
+    stage:document.getElementById('p-stage').value,
+    contact:document.getElementById('p-contact').value,
+    notes:document.getElementById('p-notes').value,
+    added:new Date().toLocaleDateString('en-GB'),
+    lastTouch:''
+  };
+  prospects.unshift(p);
+  localStorage.setItem('prospects',JSON.stringify(prospects));
+  ['p-name','p-company','p-role','p-contact','p-notes'].forEach(id=>document.getElementById(id).value='');
+  renderProspects(prospects);showToast('✅ Prospect added!');
+}
+function deleteProspect(id){
+  prospects=prospects.filter(p=>p.id!==id);
+  localStorage.setItem('prospects',JSON.stringify(prospects));
+  renderProspects(prospects);
+}
+function updateStage(id,stage){
+  const p=prospects.find(x=>x.id===id);if(p){p.stage=stage;p.lastTouch=new Date().toLocaleDateString('en-GB');}
+  localStorage.setItem('prospects',JSON.stringify(prospects));
+  renderProspects(prospects);showToast('Stage updated!');
+}
+function filterProspects(stage){
+  renderProspects(stage==='all'?prospects:prospects.filter(p=>p.stage===stage));
+}
+function renderProspects(ps){
+  document.getElementById('prospect-count').textContent=prospects.length;
+  const list=document.getElementById('prospect-list');
+  if(!ps.length){list.innerHTML='<div class="empty-state">No prospects yet. Add one above or use "Today\'s 10 Accounts" from AI Chat.</div>';return;}
+  list.innerHTML=ps.map(p=>`
+    <div class="prospect-row">
+      <div><strong>${p.name}</strong><div style="font-size:10px;color:var(--muted);">Added ${p.added}</div></div>
+      <div><div>${p.company}</div><div style="font-size:10px;color:var(--muted);">${p.role}</div></div>
+      <div><span class="badge badge-country">${p.country}</span> <span class="stage-pill stage-${p.stage}">${p.stage.toUpperCase()}</span></div>
+      <div style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;">${p.notes||'—'}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="aiGenerateEmailForProspect(${p.id})" title="AI Email">📧</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProspect(${p.id})" title="Delete">✕</button>
+      </div>
+    </div>`).join('');
+}
+function exportProspects(){
+  const headers='Name,Company,Role,Country,Stage,Contact,Notes,Added';
+  const rows=prospects.map(p=>[p.name,p.company,p.role,p.country,p.stage,p.contact,`"${p.notes}"`,p.added].join(','));
+  const csv=headers+'\n'+rows.join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='Prospects_Excelsoft.csv';a.click();
+  showToast('Exported!');
+}
+async function aiGenerateEmailForProspect(id){
+  const p=prospects.find(x=>x.id===id);if(!p)return;
+  switchTab('ai',document.querySelectorAll('.tab')[11]);
+  setTimeout(()=>{
+    document.getElementById('chat-input').value=`Draft a first-touch email for this prospect:\nName: ${p.name}\nCompany: ${p.company}\nRole: ${p.role}\nCountry: ${p.country}\nNotes: ${p.notes||'none'}\n\nKeep it under 60 words, insight-first, GDPR-safe, permission-based ask to share 2 examples. No pitch. Sign as Vikram from Excelsoft.`;
+    sendMessage();
+  },100);
+}
+function aiEnrichSelected(){showToast('Select a prospect and click the 📧 icon to generate an email');}
+renderProspects(prospects);
+
+// ============================================================
+// FOLLOW-UP BRAIN
+// ============================================================
+let touches=JSON.parse(localStorage.getItem('touches')||'[]');
+function logTouch(){
+  const name=document.getElementById('fu-name').value.trim();
+  if(!name){showToast('Enter prospect name');return;}
+  const touch={
+    id:Date.now(),
+    name,
+    type:document.getElementById('fu-type').value,
+    notes:document.getElementById('fu-notes').value,
+    date:new Date().toLocaleDateString('en-GB'),
+    dueDate:new Date(Date.now()+parseInt(document.getElementById('fu-days').value)*86400000).toLocaleDateString('en-GB'),
+    dueDays:parseInt(document.getElementById('fu-days').value),
+    done:false
+  };
+  touches.unshift(touch);
+  localStorage.setItem('touches',JSON.stringify(touches));
+  document.getElementById('fu-name').value='';document.getElementById('fu-notes').value='';
+  renderFollowUps();showToast('✅ Touch logged!');
+}
+function markFollowUpDone(id){
+  const t=touches.find(x=>x.id===id);if(t)t.done=true;
+  localStorage.setItem('touches',JSON.stringify(touches));
+  renderFollowUps();showToast('Follow-up marked done!');
+}
+function renderFollowUps(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const pending=touches.filter(t=>!t.done);
+  const overdueOrToday=pending.filter(t=>{
+    const due=new Date(t.dueDate.split('/').reverse().join('-'));
+    due.setHours(0,0,0,0);
+    return due<=today;
+  });
+  document.getElementById('fu-due-count').textContent=overdueOrToday.length;
+  const list=document.getElementById('followup-list');
+  if(!pending.length){list.innerHTML='<div class="empty-state">No pending follow-ups. Great work!</div>';return;}
+  const sorted=[...overdueOrToday,...pending.filter(t=>!overdueOrToday.includes(t))];
+  list.innerHTML=sorted.slice(0,20).map(t=>{
+    const due=new Date(t.dueDate.split('/').reverse().join('-'));due.setHours(0,0,0,0);
+    const diff=Math.round((due-today)/86400000);
+    const urgClass=diff<0?'fu-red':diff===0?'fu-yellow':'fu-green';
+    const urgLabel=diff<0?`${Math.abs(diff)}d OVERDUE`:diff===0?'DUE TODAY':`in ${diff}d`;
+    return `<div class="followup-item">
+      <div class="followup-urgency ${urgClass}"></div>
+      <div style="flex:1;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="followup-name">${t.name}</div>
+          <span style="font-size:10px;font-family:'Space Mono',monospace;color:${diff<0?'var(--danger)':diff===0?'var(--warn)':'var(--accent3)'};">${urgLabel}</span>
+        </div>
+        <div class="followup-meta">${t.type} · Logged ${t.date}</div>
+        ${t.notes?`<div class="followup-action">${t.notes.substring(0,80)}${t.notes.length>80?'...':''}</div>`:''}
+        <div class="action-row" style="margin-top:8px;">
+          <button class="btn btn-success btn-sm" onclick="markFollowUpDone(${t.id})">✓ Done</button>
+          <button class="btn btn-secondary btn-sm" onclick="fuGenerateFromLog(${t.id})">🤖 Generate Message</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function fuGenerateFromLog(id){
+  const t=touches.find(x=>x.id===id);if(!t)return;
+  document.getElementById('fu-gen-ctx').value=`${t.name}. Last touch: ${t.type} on ${t.date}. Notes: ${t.notes||'No notes'}. Follow-up due: ${t.dueDate}.`;
+  generateFollowUp();
+}
+async function generateFollowUp(){
+  const ctx=document.getElementById('fu-gen-ctx').value.trim();
+  if(!ctx){showToast('Add context first');return;}
+  const out=document.getElementById('fu-gen-output');
+  out.innerHTML='<div class="loading">Generating<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key in AI Chat tab first.</div>';return;}
+  try{
+    const msg=await callOpenAI(`Generate a follow-up message for this situation:\n${ctx}\n\nWrite a low-pressure, insight-first follow-up. Under 50 words. Permission-based. No pitch. Sign as Vikram.`,300);
+    out.innerHTML=`<div class="insight-card"><div class="insight-text">${msg.replace(/\n/g,'<br>')}</div><div class="action-row"><button class="btn btn-primary btn-sm" onclick="copyText(\`${msg.replace(/`/g,'\\`')}\`)">📋 Copy</button></div></div>`;
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+renderFollowUps();
+
+// ============================================================
+// DAILY INSIGHT ENGINE
+// ============================================================
+async function generateInsights(){
+  const focus=document.getElementById('insight-focus').value;
+  const out=document.getElementById('insight-output');
+  out.innerHTML='<div class="loading">Generating your daily briefing<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key in AI Chat tab first.</div>';return;}
+  const memCtx=getMemoryContext();
+  const prospectCtx=prospects.length?`\n\nCURRENT PROSPECTS (${prospects.length} total):\n`+prospects.slice(0,10).map(p=>`${p.name} @ ${p.company} (${p.role}, ${p.country}) — Stage: ${p.stage}`).join('\n'):'';
+  const pipelineCtx=`\nCURRENT PIPELINE: Posts=${metrics['pm-posts']}, Assets=${metrics['pm-assets']}, Meetings=${metrics['pm-meetings']}, RFPs=${metrics['pm-rfps']}`;
+  try{
+    const msg=await callOpenAI(`Generate Vikram's personalised daily briefing for today (${new Date().toLocaleDateString('en-GB')}).
+${focus?'Focus on: '+focus:'Cover all areas.'}
+${pipelineCtx}${prospectCtx}${memCtx}
+
+Structure the briefing exactly like this (use these exact headings):
+🔴 PIPELINE HEALTH (2-3 sentences on where he stands vs target, what needs attention)
+💡 TODAY'S CONTENT IDEA (1 specific LinkedIn post angle for today with suggested hook)
+🎯 TOP 3 PROSPECTS TO CONTACT TODAY (from the prospect list if available, or suggest ideal profiles)
+📊 MARKET INSIGHT (1 relevant EU EdTech trend or observation to use in outreach today)
+⚡ ONE THING TO DO RIGHT NOW (the single highest-impact 15-minute action)`,1000);
+    out.innerHTML=`<div class="insight-card">${msg.replace(/\n/g,'<br>').replace(/🔴|💡|🎯|📊|⚡/g,'</div><div class="insight-card"><span style="font-size:16px;">$&</span> ')}</div>`;
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+async function generateMarketInsight(){
+  const out=document.getElementById('insight-output');
+  out.innerHTML='<div class="loading">Fetching EU EdTech market pulse<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key in AI Chat tab first.</div>';return;}
+  try{
+    const msg=await callOpenAI(`Generate a EU EdTech market pulse briefing for Vikram Singh at Excelsoft. Include:
+1. What's trending in EU Higher Education digital transformation right now (2026)
+2. Assessment & proctoring landscape: what buyers are worried about
+3. LMS market: key consolidation or switching signals in Europe
+4. One specific insight about UK, DACH, or Nordic EdTech markets
+5. How to use these insights in outreach this week
+
+Keep it practical, specific, and actionable. No generic statements.`,800);
+    out.innerHTML=`<div class="insight-card"><div class="insight-tag blue">EU MARKET PULSE — ${new Date().toLocaleDateString('en-GB')}</div><div class="insight-text">${msg.replace(/\n/g,'<br>')}</div></div>`;
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+async function generateMicroInsight(){
+  const topic=document.getElementById('micro-topic').value.trim();
+  if(!topic){showToast('Enter a topic');return;}
+  const out=document.getElementById('micro-output');
+  out.innerHTML='<div class="loading">Generating<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key first.</div>';return;}
+  try{
+    const msg=await callOpenAI(`Write a 2–3 sentence neutral micro-insight about: "${topic}". For EU EdTech context. No brands, no product talk. Sound like a knowledgeable practitioner. This will be used to anchor an email or LinkedIn post.`,200);
+    out.innerHTML=`<div class="insight-card"><div class="insight-text">${msg}</div><div class="action-row"><button class="btn btn-primary btn-sm" onclick="copyText(\`${msg.replace(/`/g,'\\`')}\`)">📋 Copy</button></div></div>`;
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+
+// ============================================================
+// LINKEDIN AUTO GENERATOR (Phase 7)
+// ============================================================
+async function generateLinkedInPost(){
+  const type=document.getElementById('li-type').value;
+  const topic=document.getElementById('li-topic').value.trim()||'digital assessment in European higher education';
+  const icp=document.getElementById('li-icp').value;
+  const cta=document.getElementById('li-cta').value;
+  const out=document.getElementById('li-post-output');
+  out.innerHTML='<div class="loading">Generating your LinkedIn post<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key in AI Chat tab first.</div>';return;}
+  const typeDescriptions={
+    pov:'Problem POV post — starts with a bold counterintuitive statement, unpacks the problem, ends with soft CTA',
+    framework:'Framework post — presents a practical model or canvas, numbered steps, ends with DM offer',
+    offer:'Offer post — direct invite to get an asset (PLAYBOOK/ROI/CANVAS), clear CTA to comment keyword',
+    teardown:'Teardown thread — step-by-step breakdown of a process or mistake, educational, no pitch',
+    case:'Case narrative — redacted success story, specific metric, ends with checklist offer',
+    poll:'Poll post — question + 4 options + reason to vote, designed to generate replies',
+    bts:'Behind-the-scenes — real story from work, process insight, builds trust',
+    carousel:'Carousel script — 7-10 slides, each with a headline and 2-3 bullet points'
+  };
+  try{
+    const msg=await callOpenAI(`Write a LinkedIn ${typeDescriptions[type]||type} for Vikram Singh (Excelsoft).
+Topic: ${topic}
+Target audience: ${icp}
+CTA: ${cta==='None (no CTA)'?'No CTA — purely educational':'Invite readers to comment "${cta}" to receive the asset via DM'}
+
+Rules:
+- Punchy, no corporate jargon, no buzzwords
+- First line must be a scroll-stopper (no "I'm excited to share")
+- Short paragraphs, lots of white space
+- Vikram's tone: knowledgeable insider, low-pressure, EU-aware
+- End with the CTA as specified
+- Total length: 150–250 words for most types (carousel: list all slides)`,700);
+    out.innerHTML=`<div class="insight-card">
+      <div class="insight-tag blue">${type.toUpperCase()} POST · ${new Date().toLocaleDateString('en-GB')}</div>
+      <div class="insight-text" style="margin-top:10px;">${msg.replace(/\n/g,'<br>')}</div>
+      <div class="action-row">
+        <button class="btn btn-primary btn-sm" onclick="copyText(\`${msg.replace(/`/g,'\\`').replace(/\n/g,'\\n')}\`)">📋 Copy Post</button>
+        <button class="btn btn-secondary btn-sm" onclick="savePostToVault(\`${msg.replace(/`/g,'\\`').replace(/\n/g,'\\n')}\`, '${type}')">💾 Save to Vault</button>
+      </div>
+    </div>`;
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+
+async function generateLinkedInComment(){
+  const ctx=document.getElementById('li-comment-ctx').value.trim();
+  if(!ctx){showToast('Describe the post first');return;}
+  const out=document.getElementById('li-comment-output');
+  out.innerHTML='<div class="loading">Generating<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key first.</div>';return;}
+  try{
+    const msg=await callOpenAI(`Write a valuable LinkedIn comment Vikram can post on this post:\n"${ctx}"\n\nRules: 2-4 sentences. Add a missing nuance or useful insight. Don't sell. Sound like a knowledgeable practitioner. Optionally end with a soft reference to a resource he has ("happy to DM a checklist on this if useful"). Keep it natural, not promotional.`,250);
+    out.innerHTML=`<div class="insight-card"><div class="insight-text">${msg}</div><div class="action-row"><button class="btn btn-primary btn-sm" onclick="copyText(\`${msg.replace(/`/g,'\\`')}\`)">📋 Copy Comment</button></div></div>`;
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+
+async function generateWeekCalendar(){
+  const cal=document.getElementById('li-week-calendar');
+  cal.innerHTML='<div class="loading">Generating this week\'s calendar<span class="thinking"></span></div>';
+  if(!openaiKey){cal.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key first.</div>';return;}
+  try{
+    const msg=await callOpenAI(`Generate Vikram's LinkedIn content calendar for this week. Today is ${new Date().toLocaleDateString('en-GB')}.
+For each day (Mon–Fri), provide:
+- Post type
+- Topic/angle (specific, not generic)
+- Hook (first line of the post)
+- CTA asset
+
+Format as a clean table or list. Make it immediately actionable.`,500);
+    cal.innerHTML=`<div class="insight-text" style="font-size:12px;line-height:1.8;">${msg.replace(/\n/g,'<br>')}</div>`;
+  }catch(e){cal.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+
+let postVault=JSON.parse(localStorage.getItem('postVault')||'[]');
+function savePostToVault(content,type){
+  postVault.unshift({id:Date.now(),content,type,date:new Date().toLocaleDateString('en-GB')});
+  localStorage.setItem('postVault',JSON.stringify(postVault));
+  showToast('Saved to vault!');
+}
+
+// ============================================================
+// AUTOMATION ENGINE (Phase 8)
+// ============================================================
+const automations=[
+  {id:'morning-brief',name:'Morning Account Brief',desc:'Generate 10 accounts to hit today. Runs at 9:00 AM.',icon:'🎯',schedule:'9:00 AM daily',enabled:true},
+  {id:'followup-check',name:'Follow-up Due Checker',desc:'Check for overdue follow-ups and surface them. Runs at 9:15 AM.',icon:'🔁',schedule:'9:15 AM daily',enabled:true},
+  {id:'daily-insight',name:'Daily Insight Briefing',desc:'Auto-generate today\'s market insight and pipeline health check.',icon:'💡',schedule:'9:30 AM daily',enabled:false},
+  {id:'weekly-report',name:'Weekly Manager Summary',desc:'Draft your weekly update every Friday at 4:30 PM.',icon:'📊',schedule:'Fridays 4:30 PM',enabled:false},
+  {id:'post-reminder',name:'Post Schedule Reminder',desc:'Remind you which post type is due today based on the weekly calendar.',icon:'✍️',schedule:'9:05 AM daily',enabled:true},
+  {id:'rfp-alert',name:'RFP Deadline Alert',desc:'Alert when an RFP deadline is within 14 days.',icon:'🎯',schedule:'Runs on RFP tab open',enabled:true},
+  {id:'prospect-nudge',name:'Prospect Nudge Engine',desc:'Flag prospects with no touch in 7+ days.',icon:'👥',schedule:'Daily at startup',enabled:false},
+];
+let autoStates=JSON.parse(localStorage.getItem('autoStates')||'{}');
+let autoLog=JSON.parse(localStorage.getItem('autoLog')||'[]');
+
+function renderAutomations(){
+  const list=document.getElementById('automation-list');
+  list.innerHTML=automations.map(a=>`
+    <div class="auto-task">
+      <div class="auto-task-info">
+        <div class="auto-task-name">${a.icon} ${a.name}</div>
+        <div class="auto-task-desc">${a.desc}</div>
+        <div class="auto-task-status" style="color:var(--muted);margin-top:3px;">⏰ ${a.schedule}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-secondary btn-sm" onclick="runAutomation('${a.id}')">▶ Run Now</button>
+        <label class="toggle-switch">
+          <input type="checkbox" ${(autoStates[a.id]!==undefined?autoStates[a.id]:a.enabled)?'checked':''} onchange="toggleAuto('${a.id}',this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>`).join('');
+}
+function toggleAuto(id,val){
+  autoStates[id]=val;
+  localStorage.setItem('autoStates',JSON.stringify(autoStates));
+  logAutoEvent(id,val?'Enabled':'Disabled');
+  showToast(val?'Automation enabled':'Automation disabled');
+}
+function logAutoEvent(id,result){
+  const entry=`[${new Date().toLocaleTimeString()}] ${id}: ${result}`;
+  autoLog.unshift(entry);if(autoLog.length>50)autoLog=autoLog.slice(0,50);
+  localStorage.setItem('autoLog',JSON.stringify(autoLog));
+  renderAutoLog();
+}
+function renderAutoLog(){
+  const el=document.getElementById('auto-log');
+  if(!autoLog.length){el.innerHTML='<div style="color:var(--muted);">No automation runs yet.</div>';return;}
+  el.innerHTML=autoLog.map(l=>`<div style="padding:3px 0;border-bottom:1px solid var(--border);">${l}</div>`).join('');
+}
+function clearAutoLog(){autoLog=[];localStorage.setItem('autoLog','[]');renderAutoLog();}
+
+async function runAutomation(id){
+  logAutoEvent(id,'Running...');
+  if(!openaiKey&&['morning-brief','daily-insight','weekly-report'].includes(id)){
+    logAutoEvent(id,'Skipped — no API key');showToast('Add OpenAI key first');return;
+  }
+  showToast('Running '+id+'...');
+  if(id==='morning-brief'){
+    switchTab('ai',document.querySelectorAll('.tab')[11]);
+    setTimeout(()=>{
+      document.getElementById('chat-input').value='Generate my 10 accounts to hit today from EU EdTech/Publishing/L&D. Include name, company, role, country, buying signal, email subject line, and LinkedIn comment angle for each.';
+      sendMessage();
+    },100);
+    logAutoEvent(id,'Generated in AI Chat');
+  } else if(id==='followup-check'){
+    switchTab('followup',document.querySelectorAll('.tab')[7]);
+    renderFollowUps();logAutoEvent(id,'Follow-up list refreshed');
+  } else if(id==='daily-insight'){
+    switchTab('insights',document.querySelectorAll('.tab')[8]);
+    setTimeout(()=>generateInsights(),200);
+    logAutoEvent(id,'Insights generated');
+  } else if(id==='weekly-report'){
+    switchTab('ai',document.querySelectorAll('.tab')[11]);
+    setTimeout(()=>{
+      document.getElementById('chat-input').value='Write my weekly manager summary email. Include what I did this week, pipeline status, meetings booked, RFPs progressed, top risks, plan for next week. Keep it sharp and under 200 words.';
+      sendMessage();
+    },100);
+    logAutoEvent(id,'Weekly summary generated');
+  } else if(id==='post-reminder'){
+    const day=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+    const postDays={Monday:'Problem POV post',Wednesday:'Framework/Carousel post',Friday:'Offer post (PLAYBOOK/ROI)'};
+    const msg=postDays[day]||'No scheduled post today — focus on commenting and DMs';
+    showToast(`📅 ${day}: ${msg}`);logAutoEvent(id,`Today is ${day}: ${msg}`);
+  } else if(id==='rfp-alert'){
+    const today=new Date();today.setHours(0,0,0,0);
+    const alerts=sampleRFPs.filter(r=>{
+      const d=new Date(r.deadline);return(d-today)/86400000<=14;
+    });
+    if(alerts.length)showToast(`⚠️ ${alerts.length} RFP(s) due within 14 days!`);
+    else showToast('✅ No urgent RFP deadlines');
+    logAutoEvent(id,`${alerts.length} RFPs within 14 days`);
+  } else if(id==='prospect-nudge'){
+    const stale=prospects.filter(p=>p.stage==='new'||p.stage==='contacted');
+    showToast(`👥 ${stale.length} prospects need attention`);
+    logAutoEvent(id,`${stale.length} prospects need touch`);
+  }
+}
+
+async function runCustomAuto(){
+  const cmd=document.getElementById('auto-custom').value.trim();
+  if(!cmd){showToast('Describe what to automate');return;}
+  const out=document.getElementById('auto-custom-output');
+  out.innerHTML='<div class="loading">Running<span class="thinking"></span></div>';
+  if(!openaiKey){out.innerHTML='<div style="color:var(--warn);font-size:12px;">Add OpenAI key first.</div>';return;}
+  try{
+    const msg=await callOpenAI(`Vikram says: "${cmd}"\n\nExecute this request. Be specific and produce ready-to-use output. If it involves drafting emails or messages, write them fully. If it involves a list or analysis, produce it completely. This is Vikram's personal AI SDR automation engine.`,1200);
+    out.innerHTML=`<div class="insight-card"><div class="insight-text">${msg.replace(/\n/g,'<br>')}</div><div class="action-row"><button class="btn btn-primary btn-sm" onclick="copyText(\`${msg.replace(/`/g,'\\`').replace(/\n/g,'\\n')}\`)">📋 Copy Output</button></div></div>`;
+    logAutoEvent('custom',cmd.substring(0,40)+'...');
+  }catch(e){out.innerHTML=`<div style="color:var(--danger);font-size:11px;">Error: ${e.message}</div>`;}
+}
+
+renderAutomations(); renderAutoLog();
+
+// ============================================================
+// AI CHAT
+// ============================================================
+let chatHistory=[];
+async function sendMessage(){
+  const input=document.getElementById('chat-input');
+  const msg=input.value.trim();if(!msg)return;
+  input.value='';addMsg(msg,'user');chatHistory.push({role:'user',content:msg});
+  if(!openaiKey){addMsg('Please add your OpenAI API key above to activate the AI assistant.','ai');return;}
+  const thinkingId='thinking-'+Date.now();
+  addMsgWithId('Thinking','ai',thinkingId);
+  const memCtx=getMemoryContext();
+  const sysPrompt=SYSTEM_PROMPT+(memCtx||'');
+  try{
+    const res=await fetch('https://api.openai.com/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+openaiKey},
+      body:JSON.stringify({
+        model:'gpt-4o',
+        messages:[{role:'system',content:sysPrompt},...chatHistory.slice(-10)],
+        max_tokens:1500,temperature:0.7
+      })
+    });
+    if(!res.ok){const e=await res.json();throw new Error(e.error?.message||'API error');}
+    const data=await res.json();
+    const reply=data.choices[0].message.content;
+    chatHistory.push({role:'assistant',content:reply});
+    document.getElementById(thinkingId)?.remove();
+    addMsg(reply,'ai');
+  }catch(e){
+    document.getElementById(thinkingId)?.remove();
+    addMsg('Error: '+e.message+'\n\nCheck your OpenAI API key and make sure you have credits.','ai');
+  }
+}
+function addMsg(text,role){
+  const c=document.getElementById('chat-messages');
+  const d=document.createElement('div');d.className=`msg msg-${role}`;
+  d.innerHTML=`<div class="msg-label">${role==='user'?'YOU':'AI (GPT-4o)'}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+function addMsgWithId(text,role,id){
+  const c=document.getElementById('chat-messages');
+  const d=document.createElement('div');d.className=`msg msg-${role}`;d.id=id;
+  d.innerHTML=`<div class="msg-label">${role==='user'?'YOU':'AI (GPT-4o)'}</div><div class="msg-bubble"><span class="thinking">${text}</span></div>`;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function quickPrompt(btn){document.getElementById('chat-input').value=btn.textContent;sendMessage();}
+function aiAction(prompt){
+  switchTab('ai',document.querySelectorAll('.tab')[11]);
+  setTimeout(()=>{document.getElementById('chat-input').value=prompt;sendMessage();},100);
+}
+
+// ============================================================
+// RUN STARTUP AUTOMATIONS
+// ============================================================
+setTimeout(()=>{
+  runAutomation('followup-check');
+  runAutomation('rfp-alert');
+  const day=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+  const postDays={Monday:'Problem POV post',Wednesday:'Framework/Carousel post',Friday:'Offer post (PLAYBOOK/ROI)'};
+  if(postDays[day]) logAutoEvent('startup',`Today is ${day}: ${postDays[day]} is due`);
+},800);
+
+// ============================================================
+// UTILS
+// ============================================================
+function copyText(text){
+  navigator.clipboard.writeText(text).then(()=>showToast('Copied!')).catch(()=>{
+    const t=document.createElement('textarea');t.value=text;
+    document.body.appendChild(t);t.select();document.execCommand('copy');
+    document.body.removeChild(t);showToast('Copied!');
+  });
+}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
